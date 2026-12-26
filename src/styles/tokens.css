@@ -1,0 +1,54 @@
+/* Design tokens — Monochrome OLED Cinematic Aesthetic */
+:root {
+  /* Surfaces */
+  --bg-void: #000000;
+  --bg-elevated: #060607;
+  --bg-card: rgba(255, 255, 255, 0.028);
+  --bg-card-hover: rgba(255, 255, 255, 0.052);
+  --bg-glass: rgba(8, 8, 10, 0.78);
+
+  /* Borders */
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-medium: rgba(255, 255, 255, 0.16);
+  --border-strong: rgba(255, 255, 255, 0.28);
+
+  /* Ink & Contrast (all readable text >= 4.5:1 against #000000) */
+  --text-pure: #ffffff;
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #8e8e98;
+  --text-dim: #71717a;
+
+  /* Metallic gradients matching reference typography */
+  --gradient-metallic: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #e4e4e7 44%,
+    #82828c 100%
+  );
+  --gradient-metallic-soft: linear-gradient(
+    180deg,
+    #f4f4f5 0%,
+    #a1a1aa 100%
+  );
+
+  /* Typography */
+  --font-display: 'Montserrat', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Motion Curves (emil-design-eng & animate tokens) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --duration-press: 140ms;
+  --duration-ui: 200ms;
+  --duration-modal: 320ms;
+  --duration-drawer: 450ms;
+
+  /* Layout */
+  --nav-height: 68px;
+  --container-max: 1200px;
+  --gutter: clamp(1.25rem, 4vw, 3rem);
+}
