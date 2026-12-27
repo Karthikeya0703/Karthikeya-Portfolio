@@ -37,7 +37,7 @@ export default function AboutSection({ reducedMotion }) {
       <div className="container about-grid">
         <div className="about-left about-reveal">
           <span className="section-eyebrow">ABOUT ME</span>
-          <h2 className="about-display-heading metallic-text">Intro</h2>
+          <h2 className="about-display-heading metallic-text" data-silk-anchor>Intro</h2>
           <div className="about-quick-facts">
             <div className="about-fact">
               <GraduationCap size={15} aria-hidden="true" />
@@ -50,7 +50,7 @@ export default function AboutSection({ reducedMotion }) {
           </div>
         </div>
 
-        <div className="about-card about-reveal">
+        <div className="about-card about-reveal" data-silk-anchor>
           <p className="about-lead-copy">
             Hey, I&apos;m <strong className="text-bright">B.V.S. Karthikeya</strong>.
             A third-year Computer Science undergraduate at{' '}

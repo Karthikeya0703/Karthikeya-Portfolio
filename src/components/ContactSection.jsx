@@ -5,10 +5,11 @@ import {
   ArrowUpRight,
   Check,
   Copy,
+  FileDown,
+  Globe,
   Mail,
   MapPin,
   Phone,
-  RotateCcw,
   Send,
 } from 'lucide-react';
 import { PROFILE } from '../data/portfolioData';
@@ -18,7 +19,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 const CURRENT_YEAR = new Date().getFullYear();
 
-export default function ContactSection({ reducedMotion, onReplayIntro }) {
+export default function ContactSection({ reducedMotion }) {
   const sectionRef = useRef(null);
   const [copiedField, setCopiedField] = useState(null);
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
@@ -32,9 +33,12 @@ export default function ContactSection({ reducedMotion, onReplayIntro }) {
     const ctx = gsap.context(() => {
       gsap.from('.contact-reveal', {
         opacity: 0,
-        y: 16,
-        duration: 0.5,
-        stagger: 0.08,
+        y: 18,
+        duration: 0.55,
+        stagger: {
+          each: 0.075,
+          ease: 'power1.out',
+        },
         ease: 'power2.out',
         scrollTrigger: {
           trigger: el,
@@ -84,25 +88,36 @@ export default function ContactSection({ reducedMotion, onReplayIntro }) {
     );
     window.location.href = `mailto:${PROFILE.email}?subject=${subject}&body=${body}`;
     setFormStatus(
-      `Opening your mail client to send to ${PROFILE.email}. You can also copy the email directly.`
+      `Opening your mail client to compose a message to ${PROFILE.email}.`
     );
   };
 
   return (
-    <footer id="contact" ref={sectionRef} className="section-block contact-section">
-      <div className="container">
+    <footer id="contact" ref={sectionRef} className="section-block contact-scene">
+      <div className="contact-scene-glow" aria-hidden="true" />
+
+      <div className="container contact-scene-inner">
+        <div className="contact-hero-block contact-reveal">
+          <div className="availability-pill">
+            <span className="availability-dot" aria-hidden="true" />
+            <span>{PROFILE.availability}</span>
+          </div>
+
+          <h2
+            className="contact-cinematic-heading metallic-text"
+            data-silk-anchor
+          >
+            LET&apos;S BUILD SOMETHING MEANINGFUL.
+          </h2>
+
+          <p className="contact-cinematic-sub">
+            I&apos;m interested in building thoughtful software, intelligent systems,
+            and experiences that solve real problems.
+          </p>
+        </div>
+
         <div className="contact-grid">
           <div className="contact-left contact-reveal">
-            <span className="section-eyebrow">CONTACT</span>
-            <h2 className="contact-heading metallic-text">
-              Let&apos;s build something deliberate.
-            </h2>
-            <p className="contact-intro">
-              Open to software development and data analytics internship
-              opportunities, technical collaborations, and conversations around Java,
-              Python, and modern frontend engineering.
-            </p>
-
             <div className="contact-channels">
               <div className="contact-channel-row">
                 <a href={`mailto:${PROFILE.email}`} className="channel-main">
@@ -161,6 +176,33 @@ export default function ContactSection({ reducedMotion, onReplayIntro }) {
                 </div>
               </div>
             </div>
+
+            {(PROFILE.linkedinUrl || PROFILE.resumeUrl) && (
+              <div className="professional-links-row">
+                {PROFILE.linkedinUrl && (
+                  <a
+                    href={PROFILE.linkedinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="pill-btn"
+                  >
+                    <Globe size={15} aria-hidden="true" />
+                    <span>LinkedIn</span>
+                    <ArrowUpRight size={14} aria-hidden="true" />
+                  </a>
+                )}
+                {PROFILE.resumeUrl && (
+                  <a
+                    href={PROFILE.resumeUrl}
+                    download
+                    className="pill-btn"
+                  >
+                    <FileDown size={15} aria-hidden="true" />
+                    <span>Download Resume</span>
+                  </a>
+                )}
+              </div>
+            )}
           </div>
 
           <form
@@ -232,18 +274,10 @@ export default function ContactSection({ reducedMotion, onReplayIntro }) {
 
         <div className="site-footer-bar">
           <p className="footer-copy">
-            &copy; {CURRENT_YEAR} {PROFILE.brandName}. Built with React,
+            &copy; {CURRENT_YEAR} {PROFILE.brandName}. Crafted with React,
             GSAP &amp; HTML Canvas.
           </p>
           <div className="footer-actions">
-            <button
-              type="button"
-              className="footer-link-btn"
-              onClick={onReplayIntro}
-            >
-              <RotateCcw size={13} aria-hidden="true" />
-              <span>Replay Intro</span>
-            </button>
             <a href="#home" className="footer-link-btn">
               <span>Top</span>
               <ArrowUpRight size={13} aria-hidden="true" />

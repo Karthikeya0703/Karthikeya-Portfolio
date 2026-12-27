@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Menu, RotateCcw, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { NAV_ITEMS, PROFILE } from '../data/portfolioData';
 import './Navbar.css';
 
 export default function Navbar({
   activeSection,
   introComplete,
-  onReplayIntro,
   navRef,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -35,15 +34,19 @@ export default function Navbar({
     setMobileOpen(false);
   };
 
+  const isLocked = !introComplete;
+
   return (
     <header
       ref={navRef}
+      inert={isLocked}
+      aria-hidden={isLocked}
       className={`site-nav ${scrolled ? 'is-scrolled' : ''} ${
-        introComplete ? 'is-ready' : ''
+        introComplete ? 'is-ready' : 'is-locked'
       }`}
     >
       <div className="container nav-inner">
-        <a href="#home" className="nav-brand">
+        <a href="#home" className="nav-brand" data-silk-anchor>
           {PROFILE.brandName}
         </a>
 
@@ -52,6 +55,7 @@ export default function Navbar({
             <a
               key={item.id}
               href={`#${item.id}`}
+              data-silk-anchor
               className={`nav-link ${activeSection === item.id ? 'is-active' : ''}`}
             >
               {item.label}
@@ -60,17 +64,6 @@ export default function Navbar({
         </nav>
 
         <div className="nav-actions">
-          <button
-            type="button"
-            className="replay-btn"
-            onClick={onReplayIntro}
-            title="Replay intro animation"
-            aria-label="Replay intro animation"
-          >
-            <RotateCcw size={14} aria-hidden="true" />
-            <span className="replay-label">REPLAY</span>
-          </button>
-
           <button
             type="button"
             ref={closeBtnRef}
@@ -109,18 +102,6 @@ export default function Navbar({
               <span className="mobile-nav-dot" aria-hidden="true" />
             </a>
           ))}
-          <button
-            type="button"
-            className="mobile-replay-btn"
-            tabIndex={mobileOpen ? 0 : -1}
-            onClick={() => {
-              setMobileOpen(false);
-              onReplayIntro();
-            }}
-          >
-            <RotateCcw size={15} aria-hidden="true" />
-            <span>Replay Intro Sequence</span>
-          </button>
         </nav>
       </div>
     </header>

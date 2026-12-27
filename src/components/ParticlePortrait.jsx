@@ -42,6 +42,7 @@ const ParticlePortrait = forwardRef(function ParticlePortrait(
       x: -9999,
       y: -9999,
       active: false,
+      influence: 0,
       vx: 0,
       vy: 0,
       lastX: -9999,
@@ -535,9 +536,12 @@ const ParticlePortrait = forwardRef(function ParticlePortrait(
       // 2. Render portrait particles when convergence or starfield active
       if ((conv > 0.005 || starAlpha > 0.05) && s.particles.length) {
         const ptr = s.pointer;
-        const interactRadius = s.width < 768 ? 78 : 118;
+        const interactRadius = s.width < 768 ? 82 : 128;
         const interactRadiusSq = interactRadius * interactRadius;
-        const isInteractable = !reducedMotion && ptr.active && conv > 0.72;
+        // Smoothly ease pointer influence in/out when entering or leaving the hero
+        const targetInfluence = !reducedMotion && ptr.active && conv > 0.72 ? 1 : 0;
+        ptr.influence += (targetInfluence - ptr.influence) * (targetInfluence > ptr.influence ? 0.14 : 0.08);
+        const isInteractable = !reducedMotion && ptr.influence > 0.01 && conv > 0.72;
         const scatterFade = 1 - scatter * 0.88;
         const globalPresence = clamp(starAlpha * 0.38 + conv * 0.62, 0, 1);
 
@@ -569,17 +573,18 @@ const ParticlePortrait = forwardRef(function ParticlePortrait(
 
           const goalX = swirledX + floatX + p.scatterVx * scatter;
           const goalY = swirledY + floatY + p.scatterVy * scatter;
+          let localReveal = 0;
 
           if (reducedMotion) {
             p.x = goalX;
             p.y = goalY;
           } else {
             // Spring towards goal
-            const springK = conv > 0.95 ? 0.12 : 0.18;
+            const springK = conv > 0.95 ? 0.11 : 0.17;
             p.vx += (goalX - p.x) * springK;
             p.vy += (goalY - p.y) * springK;
 
-            // Pointer repulsion + subtle swirl
+            // Controlled understated pointer displacement + subtle local structure reveal
             if (isInteractable) {
               const mdx = p.x - ptr.x;
               const mdy = p.y - ptr.y;
@@ -587,32 +592,41 @@ const ParticlePortrait = forwardRef(function ParticlePortrait(
               if (distSq < interactRadiusSq && distSq > 0.1) {
                 const dist = Math.sqrt(distSq);
                 const strength = 1 - dist / interactRadius;
-                const push = strength * strength * 4.4;
+                localReveal = strength * ptr.influence;
+                const push = strength * strength * 2.55 * ptr.influence;
                 const nx = mdx / dist;
                 const ny = mdy / dist;
-                // Radial push + subtle tangential drag
-                p.vx += nx * push + ptr.vx * strength * 0.14;
-                p.vy += ny * push + ptr.vy * strength * 0.14;
+                p.vx += nx * push + ptr.vx * strength * 0.08 * ptr.influence;
+                p.vy += ny * push + ptr.vy * strength * 0.08 * ptr.influence;
               }
             }
 
-            p.vx *= 0.78;
-            p.vy *= 0.78;
+            p.vx *= 0.80;
+            p.vy *= 0.80;
             p.x += p.vx;
             p.y += p.vy;
           }
 
-          const finalAlpha = p.alpha * globalPresence * scatterFade;
+          const finalAlpha = clamp(
+            (p.alpha + localReveal * 0.28) * globalPresence * scatterFade,
+            0,
+            1
+          );
           if (finalAlpha <= 0.02) continue;
 
-          if (p.shadeIdx !== lastShade) {
-            ctx.fillStyle = SHADE_PALETTE[p.shadeIdx];
-            lastShade = p.shadeIdx;
+          const activeShade =
+            localReveal > 0.05
+              ? Math.min(15, p.shadeIdx + Math.round(localReveal * 3))
+              : p.shadeIdx;
+
+          if (activeShade !== lastShade) {
+            ctx.fillStyle = SHADE_PALETTE[activeShade];
+            lastShade = activeShade;
           }
           ctx.globalAlpha = finalAlpha;
 
-          // Subtle shrink when dispersed in ambient field, crisp size when converged
-          const sz = p.size * (0.62 + eased * 0.38);
+          // Subtle crispness boost under cursor halo
+          const sz = p.size * (0.62 + eased * 0.38) * (1 + localReveal * 0.12);
           ctx.fillRect(p.x - sz * 0.5, p.y - sz * 0.5, sz, sz);
         }
 
