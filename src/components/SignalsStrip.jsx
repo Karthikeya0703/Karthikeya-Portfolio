@@ -43,7 +43,7 @@ export default function SignalsStrip({ reducedMotion }) {
     >
       <div className="container signals-grid">
         {SIGNALS.map((signal, idx) => (
-          <div key={signal.label} className="signal-item">
+          <div key={signal.label} className="signal-item" data-silk-anchor>
             <span className="signal-index">0{idx + 1}</span>
             <div className="signal-copy">
               <strong className="signal-value">{signal.value}</strong>

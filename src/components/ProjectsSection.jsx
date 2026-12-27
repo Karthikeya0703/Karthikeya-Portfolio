@@ -128,7 +128,7 @@ export default function ProjectsSection({ reducedMotion }) {
                   <h3 className="case-title">{project.title}</h3>
                   <p className="case-summary">{project.summary}</p>
 
-                  <div className="case-outcome-band">
+                  <div className="case-outcome-band" data-silk-anchor>
                     <strong className="case-outcome-value">{project.metric}</strong>
                     <span className="case-outcome-caption">
                       {project.metricCaption}

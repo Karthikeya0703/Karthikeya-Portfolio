@@ -103,7 +103,10 @@ export default function ContactSection({ reducedMotion }) {
             <span>{PROFILE.availability}</span>
           </div>
 
-          <h2 className="contact-cinematic-heading metallic-text">
+          <h2
+            className="contact-cinematic-heading metallic-text"
+            data-silk-anchor
+          >
             LET&apos;S BUILD SOMETHING MEANINGFUL.
           </h2>
 

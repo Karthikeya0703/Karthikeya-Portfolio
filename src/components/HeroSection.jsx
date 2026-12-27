@@ -1,17 +1,19 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowUpRight } from 'lucide-react';
 import ParticlePortrait from './ParticlePortrait';
+import StickyPortalReveal from './ui/sticky-portal-reveal';
 import { PROFILE } from '../data/portfolioData';
 import './HeroSection.css';
 
-gsap.registerPlugin(ScrollTrigger);
-
 const KINETIC_LETTERS = PROFILE.kineticName.split('');
 const TARGET_TITLE = PROFILE.displayTitle; // "PORTFOLIO"
+const EXCLAMATION_INDEX = KINETIC_LETTERS.indexOf('I');
 // Visually balanced uppercase glyphs (excludes extra-wide M/W and ultra-narrow I)
 const SCRAMBLE_GLYPHS = 'ABCDEFGHKLNOPRSTUVXYZ';
+const PORTAL_IMAGE = {
+  src: '/assets/portrait-left.png',
+  alt: 'Monochrome portrait of B.V.S. Karthikeya',
+};
 
 export default function HeroSection({
   reducedMotion,
@@ -22,18 +24,34 @@ export default function HeroSection({
   const portraitRef = useRef(null);
   const glowRef = useRef(null);
   const dotRef = useRef(null);
-  const stemRef = useRef(null);
   const kineticWrapRef = useRef(null);
   const kineticCharsRef = useRef([]);
   const morphWordRef = useRef(null);
   const heroTitleRef = useRef(null);
-  const subtitleRef = useRef(null);
-  const contactClusterRef = useRef(null);
+  const scrollHintRef = useRef(null);
   const timelineRef = useRef(null);
 
   const [introFinished, setIntroFinished] = useState(false);
 
   const introDone = reducedMotion || introFinished;
+  const portalActive = introFinished && !reducedMotion;
+
+  const getHeroTitleEl = useCallback(() => heroTitleRef.current, []);
+
+  const handlePortalProgress = useCallback(
+    (p) => {
+      if (!portalActive) return;
+      // Hide DOM PORTFOLIO immediately when the canvas portal takes over to prevent ghosting
+      if (heroTitleRef.current) {
+        heroTitleRef.current.style.opacity = p > 0.002 ? '0' : '1';
+      }
+      if (scrollHintRef.current) {
+        scrollHintRef.current.style.opacity = (0.62 * Math.max(0, 1 - p / 0.06)).toFixed(3);
+      }
+      portraitRef.current?.setScrollScatter(Math.min(1, p * 4.5));
+    },
+    [portalActive]
+  );
 
   const skipIntro = () => {
     const tl = timelineRef.current;
@@ -64,14 +82,9 @@ export default function HeroSection({
       if (reducedMotion) {
         gsap.set(glowRef.current, { opacity: 0.9, scale: 1 });
         gsap.set(dotRef.current, { opacity: 0 });
-        gsap.set(stemRef.current, { opacity: 0 });
         gsap.set(kineticWrapRef.current, { opacity: 0 });
         gsap.set(morphWordRef.current, { opacity: 0 });
         gsap.set(heroTitleRef.current, { opacity: 1, y: 0, scale: 1 });
-        gsap.set([subtitleRef.current, contactClusterRef.current], {
-          opacity: 1,
-          y: 0,
-        });
         if (navRef?.current) {
           gsap.set(navRef.current, { opacity: 1, y: 0 });
         }
@@ -109,39 +122,71 @@ export default function HeroSection({
         morphWordRef.current.textContent = PROFILE.kineticName;
       }
 
+      const iIdx = EXCLAMATION_INDEX >= 0 ? EXCLAMATION_INDEX : Math.floor(KINETIC_LETTERS.length / 2);
+      const iCharEl = kineticCharsRef.current[iIdx];
+      // Inner-to-outer order fanning outward from the exclamation 'I'
+      const leftChars = kineticCharsRef.current.slice(0, iIdx).filter(Boolean).reverse();
+      const rightChars = kineticCharsRef.current.slice(iIdx + 1).filter(Boolean);
+
+      // Reset kinetic wrapper & 'I' before measuring so the solo '!' starts dead-center
+      gsap.set(kineticWrapRef.current, { x: 0, y: 0, opacity: 1 });
+      if (iCharEl) {
+        gsap.set(iCharEl, {
+          x: 0,
+          y: 0,
+          scale: 1,
+          rotation: 0,
+          transformOrigin: '50% 92%',
+        });
+      }
+
+      const stageRect = kineticWrapRef.current.parentElement.getBoundingClientRect();
+      const iRect = iCharEl
+        ? iCharEl.getBoundingClientRect()
+        : kineticWrapRef.current.getBoundingClientRect();
+      const iOffsetX =
+        iRect.left + iRect.width * 0.5 - (stageRect.left + stageRect.width * 0.5);
+
       gsap.set(glowRef.current, { opacity: 0, scale: 0.8 });
+      gsap.set(kineticWrapRef.current, { opacity: 1, x: -iOffsetX });
       gsap.set(dotRef.current, {
         opacity: 0,
-        y: -140,
+        y: -150,
         scaleX: 1,
         scaleY: 1,
         xPercent: -50,
-        yPercent: -50,
       });
-      gsap.set(stemRef.current, {
+      if (iCharEl) {
+        gsap.set(iCharEl, {
+          opacity: 0,
+          scaleX: 1,
+          scaleY: 0.08,
+          y: 16,
+          rotation: 0,
+          transformOrigin: '50% 92%',
+        });
+      }
+      gsap.set(leftChars, {
         opacity: 0,
-        scaleY: 0.08,
-        y: 20,
-        rotation: 0,
-        transformOrigin: '50% 100%',
-        xPercent: -50,
+        scale: 0.72,
+        x: 26,
+        y: 8,
+        rotation: -26,
+        transformOrigin: '100% 60%',
       });
-      gsap.set(kineticWrapRef.current, { opacity: 1 });
-      gsap.set(kineticCharsRef.current, {
+      gsap.set(rightChars, {
         opacity: 0,
-        scale: 0.88,
-        y: 16,
-        rotation: (i) => (i % 2 === 0 ? -22 : 22),
+        scale: 0.72,
+        x: -26,
+        y: 8,
+        rotation: 26,
+        transformOrigin: '0% 60%',
       });
       gsap.set(morphWordRef.current, { opacity: 0, scale: 1 });
       gsap.set(heroTitleRef.current, {
         opacity: 0,
         y: deltaY,
         scale: startScale,
-      });
-      gsap.set([subtitleRef.current, contactClusterRef.current], {
-        opacity: 0,
-        y: 14,
       });
       if (navRef?.current) {
         gsap.set(navRef.current, { opacity: 0, y: -10 });
@@ -157,7 +202,7 @@ export default function HeroSection({
       tl.timeScale(0.8);
       timelineRef.current = tl;
 
-      // 1. Central spotlight + glowing dot drop & physical squash/bounce (0.00 -> 0.58s)
+      // 1. Central spotlight + glowing dot drop & physical squash/bounce (0.00 -> 0.54s)
       tl.to(
         glowRef.current,
         {
@@ -173,84 +218,130 @@ export default function HeroSection({
           {
             opacity: 1,
             y: 0,
-            duration: 0.36,
+            duration: 0.34,
             ease: 'power3.in',
           },
-          0.05
+          0.04
         )
         .to(dotRef.current, {
-          scaleX: 1.26,
-          scaleY: 0.76,
-          duration: 0.07,
+          scaleX: 1.28,
+          scaleY: 0.74,
+          duration: 0.06,
           ease: 'power2.out',
         })
         .to(dotRef.current, {
           scaleX: 1,
           scaleY: 1,
-          duration: 0.26,
+          duration: 0.24,
           ease: 'elastic.out(1, 0.45)',
         });
 
-      // 2. Exclamation stem rises above dot, leans & whips (0.52 -> 1.08s)
-      tl.to(
-        stemRef.current,
-        {
-          opacity: 1,
-          scaleY: 1,
-          y: 0,
-          duration: 0.32,
-          ease: 'power3.out',
-        },
-        0.52
-      )
-        .to(
-          stemRef.current,
+      // 2. 'I' rises straight above the dot to form the centered exclamation '!' (0.46 -> 0.74s)
+      if (iCharEl) {
+        tl.to(
+          iCharEl,
           {
-            rotation: -15,
-            duration: 0.15,
-            ease: 'power2.out',
+            opacity: 1,
+            scaleY: 1,
+            y: 0,
+            duration: 0.28,
+            ease: 'power3.out',
           },
-          0.84
+          0.46
         )
-        .to(
-          stemRef.current,
-          {
-            rotation: 36,
-            scaleY: 0.7,
-            opacity: 0,
-            duration: 0.22,
-            ease: 'power3.inOut',
-          },
-          0.99
-        );
+          // Brief anticipation, then LEFT swing flings out left half ("KARTH")
+          .to(
+            iCharEl,
+            {
+              rotation: 7,
+              duration: 0.07,
+              ease: 'power2.out',
+            },
+            0.74
+          )
+          .to(
+            iCharEl,
+            {
+              rotation: -28,
+              duration: 0.22,
+              ease: 'power2.inOut',
+            },
+            0.81
+          )
+          // RIGHT swing flings out right half ("KEYA")
+          .to(
+            iCharEl,
+            {
+              rotation: 28,
+              duration: 0.26,
+              ease: 'power2.inOut',
+            },
+            1.08
+          )
+          // Snap upright back into its exact 'I' slot in "KARTHIKEYA"
+          .to(
+            iCharEl,
+            {
+              rotation: 0,
+              duration: 0.3,
+              ease: 'back.out(1.6)',
+            },
+            1.36
+          );
+      }
 
-      // 3. Kinetic name reveal ("KARTHIKEYA") with organic non-uniform stagger (1.00 -> 1.92s)
+      // 3a. Left half ("KARTH") fans out leftward from '!' on the left swing (0.85 -> 1.28s)
       tl.to(
-        kineticCharsRef.current,
+        leftChars,
         {
           opacity: 1,
           scale: 1,
+          x: 0,
           y: 0,
           rotation: 0,
-          duration: 0.44,
-          ease: 'back.out(1.32)',
-          stagger: {
-            each: 0.038,
-            ease: 'power1.out',
+          duration: 0.36,
+          ease: 'back.out(1.25)',
+          stagger: 0.036,
+        },
+        0.85
+      )
+        // Glide wrapper smoothly from '!' centered to full "KARTHIKEYA" centered
+        .to(
+          kineticWrapRef.current,
+          {
+            x: 0,
+            duration: 0.72,
+            ease: 'power2.inOut',
           },
-        },
-        1.0
-      ).to(
-        dotRef.current,
-        {
-          y: 42,
-          scale: 0.55,
-          opacity: 0,
-          duration: 0.24,
-          ease: 'power3.out',
-        },
-        1.28
-      );
+          0.85
+        )
+        // 3b. Right half ("KEYA") fans out rightward from '!' on the right swing (1.14 -> 1.56s)
+        .to(
+          rightChars,
+          {
+            opacity: 1,
+            scale: 1,
+            x: 0,
+            y: 0,
+            rotation: 0,
+            duration: 0.36,
+            ease: 'back.out(1.25)',
+            stagger: 0.036,
+          },
+          1.14
+        )
+        // Hold the iconic 'KARTH!KEYA' beat briefly, then drop the dot cleanly before morph
+        .to(
+          dotRef.current,
+          {
+            y: 36,
+            scale: 0.45,
+            opacity: 0,
+            duration: 0.24,
+            ease: 'power3.in',
+          },
+          1.68
+        );
 
       // 4. Progressive left-to-right scramble morph: KARTHIKEYA -> PORTFOLIO (2.00 -> 3.00s)
       const morphDriver = { p: 0 };
@@ -317,7 +408,7 @@ export default function HeroSection({
           3.02
         );
 
-      // 6. Starfield fades in + Subtitle & Contact button reveal (3.12 -> 3.90s)
+      // 6. Starfield fades in (3.12 -> 3.84s)
       const canvasDriver = { star: 0, conv: 0 };
       tl.to(
         canvasDriver,
@@ -330,27 +421,7 @@ export default function HeroSection({
           },
         },
         3.12
-      )
-        .to(
-          subtitleRef.current,
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.44,
-            ease: 'power3.out',
-          },
-          3.38
-        )
-        .to(
-          contactClusterRef.current,
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.44,
-            ease: 'power3.out',
-          },
-          3.46
-        );
+      );
 
       // 7. Cosmic particle portrait convergence + Navbar reveal (3.48 -> 5.13s)
       tl.to(
@@ -378,17 +449,6 @@ export default function HeroSection({
           3.75
         );
       }
-
-      // Scroll-linked portrait scatter as user scrolls down to About Me
-      ScrollTrigger.create({
-        trigger: heroEl,
-        start: 'top top',
-        end: 'bottom top',
-        scrub: true,
-        onUpdate: (self) => {
-          portraitRef.current?.setScrollScatter(self.progress);
-        },
-      });
     }, heroEl);
 
     return () => {
@@ -397,84 +457,110 @@ export default function HeroSection({
   }, [reducedMotion, navRef, onIntroComplete]);
 
   return (
-    <section id="home" ref={heroRef} className="hero-section">
-      {/* Ambient radial spotlight */}
-      <div ref={glowRef} className="hero-ambient-glow" aria-hidden="true" />
+    <section
+      id="home"
+      ref={heroRef}
+      className={`hero-section ${portalActive ? 'is-portal-armed' : ''}`}
+    >
+      <div className="hero-sticky-stage">
+        {/* Ambient radial spotlight */}
+        <div ref={glowRef} className="hero-ambient-glow" aria-hidden="true" />
 
-      {/* Center Kinetic Intro Stage (z-index 15) */}
-      <div className="intro-stage" aria-hidden="true">
-        <div ref={dotRef} className="intro-dot" />
-        <div ref={stemRef} className="intro-stem" />
-
-        <div ref={kineticWrapRef} className="kinetic-word">
-          {KINETIC_LETTERS.map((ch, idx) => (
-            <span
-              key={`${ch}-${idx}`}
-              ref={(el) => {
-                kineticCharsRef.current[idx] = el;
-              }}
-              className="kinetic-char metallic-text"
-            >
-              {ch}
-            </span>
-          ))}
-        </div>
-
-        <div ref={morphWordRef} className="kinetic-word morph-word metallic-text">
-          {PROFILE.kineticName}
-        </div>
-      </div>
-
-      {/* Layer 1 (z-index 8): Oversized PORTFOLIO display typography */}
-      <div className="container hero-title-layer">
-        <h1 ref={heroTitleRef} className="hero-portfolio-title metallic-text">
-          {PROFILE.displayTitle}
-        </h1>
-      </div>
-
-      {/* Layer 2 (z-index 10): Monochrome Interactive Particle Portrait */}
-      <ParticlePortrait
-        ref={portraitRef}
-        imageSrc="/assets/portrait-right.png"
-        reducedMotion={reducedMotion}
-        className="hero-particle-canvas"
-      />
-
-      {/* Layer 3 (z-index 20): Interactive Identity Subtitle & CTA */}
-      <div className="container hero-ui-layer">
-        <div className="hero-meta-row">
-          <div ref={subtitleRef} className="hero-subtitle-group">
-            <p className="hero-role">
-              <span className="hero-role-strong">{PROFILE.roleLead}</span>{' '}
-              <em className="hero-role-italic">{PROFILE.roleAccent}</em>
-            </p>
-            <p className="hero-submeta">
-              VIT-AP · CSE (Data Analytics) · CGPA {PROFILE.cgpa}
-            </p>
+        {/* Center Kinetic Intro Stage (z-index 15) */}
+        <div className="intro-stage" aria-hidden="true">
+          <div ref={kineticWrapRef} className="kinetic-word">
+            {KINETIC_LETTERS.map((ch, idx) =>
+              idx === EXCLAMATION_INDEX ? (
+                <span key={`${ch}-${idx}`} className="kinetic-i-slot">
+                  <span
+                    ref={(el) => {
+                      kineticCharsRef.current[idx] = el;
+                    }}
+                    className="kinetic-char kinetic-i-stem metallic-text"
+                  >
+                    {ch}
+                  </span>
+                  <span ref={dotRef} className="intro-dot" />
+                </span>
+              ) : (
+                <span
+                  key={`${ch}-${idx}`}
+                  ref={(el) => {
+                    kineticCharsRef.current[idx] = el;
+                  }}
+                  className="kinetic-char metallic-text"
+                >
+                  {ch}
+                </span>
+              )
+            )}
           </div>
 
-          <div ref={contactClusterRef} className="hero-cta-group">
-            <a
-              href="#projects"
-              className="icon-circle-btn"
-              aria-label="Jump to selected projects"
-              title="View Projects"
-            >
-              <ArrowUpRight size={17} aria-hidden="true" />
-            </a>
-            <a href="#contact" className="pill-btn">
-              Contact
-            </a>
+          <div ref={morphWordRef} className="kinetic-word morph-word metallic-text">
+            {PROFILE.kineticName}
           </div>
         </div>
-      </div>
 
-      {/* Skip Intro pill during playback */}
-      {!introDone && !reducedMotion && (
-        <button type="button" className="skip-intro-btn" onClick={skipIntro}>
-          Skip Intro
-        </button>
-      )}
+        {/* Layer 1 (z-index 8): Oversized PORTFOLIO display typography */}
+        <div className="container hero-title-layer">
+          <h1
+            ref={heroTitleRef}
+            className="hero-portfolio-title metallic-text"
+          >
+            {PROFILE.displayTitle}
+          </h1>
+        </div>
+
+        {/* Layer 2 (z-index 10): Monochrome Interactive Particle Portrait */}
+        <ParticlePortrait
+          ref={portraitRef}
+          imageSrc="/assets/portrait-right.png"
+          reducedMotion={reducedMotion}
+          className="hero-particle-canvas"
+        />
+
+        {/* Layer 3 (z-index 25): Scroll-linked Sticky Portal zooming through 'O' into KARTHIKEYA */}
+        {!reducedMotion && (
+          <StickyPortalReveal
+            overlay
+            active={portalActive}
+            scrollTargetRef={heroRef}
+            getAnchorEl={getHeroTitleEl}
+            onProgress={handlePortalProgress}
+            word={PROFILE.displayTitle}
+            letter={1}
+            weight={800}
+            letterSpacing={-0.025}
+            metallic
+            ground="#000000"
+            ink="#e4e4e7"
+            image={PORTAL_IMAGE}
+            hintText=""
+          >
+            <div className="portal-name-stage">
+              <div className="container portal-name-inner">
+                <h2 className="portal-name-title metallic-text spr-reveal-item">
+                  {PROFILE.kineticName}
+                </h2>
+              </div>
+            </div>
+          </StickyPortalReveal>
+        )}
+
+        {/* Minimal Scroll cue shown once intro settles at PORTFOLIO */}
+        {portalActive && (
+          <p ref={scrollHintRef} className="hero-scroll-hint" aria-hidden="true">
+            Scroll
+          </p>
+        )}
+
+        {/* Skip Intro pill during playback */}
+        {!introDone && !reducedMotion && (
+          <button type="button" className="skip-intro-btn" onClick={skipIntro}>
+            Skip Intro
+          </button>
+        )}
+      </div>
     </section>
   );
 }

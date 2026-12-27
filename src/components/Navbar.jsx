@@ -46,7 +46,7 @@ export default function Navbar({
       }`}
     >
       <div className="container nav-inner">
-        <a href="#home" className="nav-brand">
+        <a href="#home" className="nav-brand" data-silk-anchor>
           {PROFILE.brandName}
         </a>
 
@@ -55,6 +55,7 @@ export default function Navbar({
             <a
               key={item.id}
               href={`#${item.id}`}
+              data-silk-anchor
               className={`nav-link ${activeSection === item.id ? 'is-active' : ''}`}
             >
               {item.label}

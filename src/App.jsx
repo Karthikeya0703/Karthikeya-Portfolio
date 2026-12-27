@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
 import SignalsStrip from './components/SignalsStrip';
@@ -8,9 +8,12 @@ import ProjectsSection from './components/ProjectsSection';
 import ContactSection from './components/ContactSection';
 import { NAV_ITEMS } from './data/portfolioData';
 
+const SilkSpiderCursor = lazy(() => import('./components/ui/silk-spider-cursor'));
+
 export default function App() {
   const navRef = useRef(null);
   const [introComplete, setIntroComplete] = useState(false);
+  const [pastPortal, setPastPortal] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
   const [reducedMotion, setReducedMotion] = useState(() => {
     if (typeof window === 'undefined') return false;
@@ -34,6 +37,10 @@ export default function App() {
 
     const io = new IntersectionObserver(
       (entries) => {
+        if (window.scrollY < 80) {
+          setActiveSection('home');
+          return;
+        }
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             setActiveSection(entry.target.id);
@@ -51,6 +58,26 @@ export default function App() {
   }, []);
 
   const isIntroPlaying = !introComplete && !reducedMotion;
+
+  // Show the spider only after the user scrolls past the hero/portal zoom into the next section
+  useEffect(() => {
+    if (isIntroPlaying) return;
+
+    const checkPastPortal = () => {
+      const heroEl = document.getElementById('home');
+      if (!heroEl) return;
+      const rect = heroEl.getBoundingClientRect();
+      setPastPortal(rect.bottom <= window.innerHeight * 0.92);
+    };
+
+    checkPastPortal();
+    window.addEventListener('scroll', checkPastPortal, { passive: true });
+    window.addEventListener('resize', checkPastPortal, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', checkPastPortal);
+      window.removeEventListener('resize', checkPastPortal);
+    };
+  }, [isIntroPlaying]);
 
   useLayoutEffect(() => {
     if ('scrollRestoration' in window.history) {
@@ -103,6 +130,24 @@ export default function App() {
       </main>
 
       <ContactSection reducedMotion={reducedMotion} />
+
+      {!isIntroPlaying && pastPortal && (
+        <Suspense fallback={null}>
+          <SilkSpiderCursor
+            anchorSelector="[data-silk-anchor]"
+            enterAnchorSelector='.nav-links a[href="#contact"]'
+            size={48}
+            silkColor="#e4e4e7"
+            bounceColor="#18181b"
+            shadowColor="#000000"
+            maxThreads={24}
+            seedWebs={2}
+            fly
+            enter
+            zIndex={45}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
