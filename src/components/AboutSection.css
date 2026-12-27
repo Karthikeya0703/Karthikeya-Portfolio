@@ -98,6 +98,7 @@
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--text-pure);
+  font-variant-numeric: tabular-nums;
 }
 
 .about-metric-label {

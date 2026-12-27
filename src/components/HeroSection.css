@@ -1,7 +1,8 @@
 .hero-section {
   position: relative;
   width: 100%;
-  min-height: 100svh;
+  height: 100dvh;
+  min-height: 600px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -214,86 +215,6 @@
   }
 }
 
-/* Bottom subtle bar */
-.hero-bottom-bar {
-  position: relative;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-top: 0.55rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.hero-interaction-hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  color: var(--text-muted);
-}
-
-.hero-bottom-actions {
-  display: flex;
-  align-items: center;
-  gap: 1.1rem;
-}
-
-.portrait-angle-btn {
-  min-height: 32px;
-  padding: 0.25rem 0.65rem;
-  border-radius: 9999px;
-  border: 1px solid var(--border-subtle);
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-  transition:
-    transform var(--duration-press) var(--ease-out),
-    border-color var(--duration-ui) var(--ease-out),
-    color var(--duration-ui) var(--ease-out);
-}
-
-.portrait-angle-btn:active {
-  transform: scale(0.96);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .portrait-angle-btn:hover {
-    color: var(--text-pure);
-    border-color: var(--border-strong);
-  }
-}
-
-.scroll-cue {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 36px;
-  padding-inline: 0.25rem;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.18em;
-  color: var(--text-secondary);
-  transition:
-    color var(--duration-ui) var(--ease-out),
-    transform var(--duration-press) var(--ease-out);
-}
-
-.scroll-cue:active {
-  transform: scale(0.96);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .scroll-cue:hover {
-    color: var(--text-pure);
-  }
-}
-
 @media (max-width: 767px) {
   .hero-portfolio-title {
     font-size: clamp(2.55rem, 15vw, 4.4rem);
@@ -307,13 +228,5 @@
 
   .hero-ui-layer {
     padding-bottom: 1.2rem;
-  }
-
-  .hero-interaction-hint {
-    display: none;
-  }
-
-  .hero-bottom-bar {
-    justify-content: flex-end;
   }
 }

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowDown, ArrowUpRight, Sparkles } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import ParticlePortrait from './ParticlePortrait';
 import { PROFILE } from '../data/portfolioData';
 import './HeroSection.css';
@@ -14,7 +14,6 @@ const TARGET_TITLE = PROFILE.displayTitle; // "PORTFOLIO"
 const SCRAMBLE_GLYPHS = 'ABCDEFGHKLNOPRSTUVXYZ';
 
 export default function HeroSection({
-  replayKey,
   reducedMotion,
   navRef,
   onIntroComplete,
@@ -30,13 +29,11 @@ export default function HeroSection({
   const heroTitleRef = useRef(null);
   const subtitleRef = useRef(null);
   const contactClusterRef = useRef(null);
-  const hintRef = useRef(null);
   const timelineRef = useRef(null);
 
-  const [completedKey, setCompletedKey] = useState(-1);
-  const [portraitMode, setPortraitMode] = useState('right');
+  const [introFinished, setIntroFinished] = useState(false);
 
-  const introDone = reducedMotion || completedKey === replayKey;
+  const introDone = reducedMotion || introFinished;
 
   const skipIntro = () => {
     const tl = timelineRef.current;
@@ -48,7 +45,7 @@ export default function HeroSection({
     if (morphWordRef.current) {
       morphWordRef.current.textContent = TARGET_TITLE;
     }
-    setCompletedKey(replayKey);
+    setIntroFinished(true);
     onIntroComplete?.();
   };
 
@@ -71,7 +68,7 @@ export default function HeroSection({
         gsap.set(kineticWrapRef.current, { opacity: 0 });
         gsap.set(morphWordRef.current, { opacity: 0 });
         gsap.set(heroTitleRef.current, { opacity: 1, y: 0, scale: 1 });
-        gsap.set([subtitleRef.current, contactClusterRef.current, hintRef.current], {
+        gsap.set([subtitleRef.current, contactClusterRef.current], {
           opacity: 1,
           y: 0,
         });
@@ -146,7 +143,6 @@ export default function HeroSection({
         opacity: 0,
         y: 14,
       });
-      gsap.set(hintRef.current, { opacity: 0, y: 8 });
       if (navRef?.current) {
         gsap.set(navRef.current, { opacity: 0, y: -10 });
       }
@@ -154,7 +150,7 @@ export default function HeroSection({
       const tl = gsap.timeline({
         defaults: { ease: 'power3.out' },
         onComplete: () => {
-          setCompletedKey(replayKey);
+          setIntroFinished(true);
           onIntroComplete?.();
         },
       });
@@ -383,17 +379,6 @@ export default function HeroSection({
         );
       }
 
-      tl.to(
-        hintRef.current,
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.48,
-          ease: 'power2.out',
-        },
-        4.75
-      );
-
       // Scroll-linked portrait scatter as user scrolls down to About Me
       ScrollTrigger.create({
         trigger: heroEl,
@@ -409,7 +394,7 @@ export default function HeroSection({
     return () => {
       ctx.revert();
     };
-  }, [replayKey, reducedMotion, navRef, onIntroComplete]);
+  }, [reducedMotion, navRef, onIntroComplete]);
 
   return (
     <section id="home" ref={heroRef} className="hero-section">
@@ -450,16 +435,12 @@ export default function HeroSection({
       {/* Layer 2 (z-index 10): Monochrome Interactive Particle Portrait */}
       <ParticlePortrait
         ref={portraitRef}
-        imageSrc={
-          portraitMode === 'right'
-            ? '/assets/portrait-right.png'
-            : '/assets/portrait-left.png'
-        }
+        imageSrc="/assets/portrait-right.png"
         reducedMotion={reducedMotion}
         className="hero-particle-canvas"
       />
 
-      {/* Layer 3 (z-index 20): Interactive Identity Subtitle, CTA & Bottom Bar */}
+      {/* Layer 3 (z-index 20): Interactive Identity Subtitle & CTA */}
       <div className="container hero-ui-layer">
         <div className="hero-meta-row">
           <div ref={subtitleRef} className="hero-subtitle-group">
@@ -494,32 +475,6 @@ export default function HeroSection({
           Skip Intro
         </button>
       )}
-
-      {/* Subtle bottom controls & interaction hint */}
-      <div ref={hintRef} className="container hero-bottom-bar">
-        <div className="hero-interaction-hint">
-          <Sparkles size={13} aria-hidden="true" />
-          <span>Move cursor across portrait · Click to pulse</span>
-        </div>
-
-        <div className="hero-bottom-actions">
-          <button
-            type="button"
-            className="portrait-angle-btn"
-            onClick={() =>
-              setPortraitMode((prev) => (prev === 'right' ? 'left' : 'right'))
-            }
-            title="Switch portrait angle"
-          >
-            Angle: {portraitMode === 'right' ? '01' : '02'}
-          </button>
-
-          <a href="#about" className="scroll-cue" aria-label="Scroll to About section">
-            <span>SCROLL</span>
-            <ArrowDown size={13} aria-hidden="true" />
-          </a>
-        </div>
-      </div>
     </section>
   );
 }

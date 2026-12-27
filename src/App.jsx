@@ -1,16 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
+import SignalsStrip from './components/SignalsStrip';
 import AboutSection from './components/AboutSection';
 import SkillsSection from './components/SkillsSection';
 import ProjectsSection from './components/ProjectsSection';
-import ExperienceSection from './components/ExperienceSection';
 import ContactSection from './components/ContactSection';
 import { NAV_ITEMS } from './data/portfolioData';
 
 export default function App() {
   const navRef = useRef(null);
-  const [replayKey, setReplayKey] = useState(0);
   const [introComplete, setIntroComplete] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
   const [reducedMotion, setReducedMotion] = useState(() => {
@@ -51,18 +50,36 @@ export default function App() {
     return () => io.disconnect();
   }, []);
 
-  const handleReplayIntro = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
-    setIntroComplete(false);
-    setReplayKey((prev) => prev + 1);
-  }, [reducedMotion]);
+  const isIntroPlaying = !introComplete && !reducedMotion;
+
+  useLayoutEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    if (isIntroPlaying) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+  }, [isIntroPlaying]);
+
+  useEffect(() => {
+    if (!isIntroPlaying) return;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, [isIntroPlaying]);
 
   const handleIntroComplete = useCallback(() => {
     setIntroComplete(true);
   }, []);
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${isIntroPlaying ? 'is-intro-active' : ''}`}>
       <a href="#about" className="sr-only">
         Skip to main content
       </a>
@@ -71,26 +88,21 @@ export default function App() {
         navRef={navRef}
         activeSection={activeSection}
         introComplete={introComplete || reducedMotion}
-        onReplayIntro={handleReplayIntro}
       />
 
       <main>
         <HeroSection
-          replayKey={replayKey}
           reducedMotion={reducedMotion}
           navRef={navRef}
           onIntroComplete={handleIntroComplete}
         />
+        <SignalsStrip reducedMotion={reducedMotion} />
         <AboutSection reducedMotion={reducedMotion} />
         <SkillsSection reducedMotion={reducedMotion} />
         <ProjectsSection reducedMotion={reducedMotion} />
-        <ExperienceSection reducedMotion={reducedMotion} />
       </main>
 
-      <ContactSection
-        reducedMotion={reducedMotion}
-        onReplayIntro={handleReplayIntro}
-      />
+      <ContactSection reducedMotion={reducedMotion} />
     </div>
   );
 }
